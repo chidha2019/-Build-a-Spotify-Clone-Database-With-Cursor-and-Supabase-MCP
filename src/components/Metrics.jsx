@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BadgeCheck, Database, Plug, ShieldCheck, Sigma, X } from 'lucide-react'
 import { applyCertification, certificationState } from '../engine/discover.js'
+import { critiqueSummary, reviewPublication } from '../engine/critic.js'
 import { sqlExpression } from '../server/sql.js'
 
 async function enterprise(path, body) {
@@ -46,6 +47,10 @@ export function Metrics({ onClose, onBuild }) {
   }, [selected, tables])
 
   const certified = useMemo(() => (profile ? applyCertification(profile.model, states) : null), [profile, states])
+  const review = useMemo(() => {
+    if (!certified?.measures.length) return null
+    return reviewPublication(certified, profile.qualified || `sample.retail.${certified.table}`)
+  }, [certified, profile])
 
   function setField(name, value) {
     setForm((current) => ({ ...current, [name]: value }))
@@ -173,15 +178,22 @@ export function Metrics({ onClose, onBuild }) {
           <aside className="studio-publish">
             <BadgeCheck size={18} />
             <strong>{certified?.measures.length || 0} certified measures</strong>
-            <span>{certified?.kpis.filter((item) => item.visual === 'card').map((item) => item.name).join(', ') || 'Certify a measure to publish a page.'}</span>
+            <span>{(review?.model.kpis || certified?.kpis || []).filter((item) => item.visual === 'card').map((item) => item.name).join(', ') || 'Certify a measure to publish a page.'}</span>
             <ul>
-              {(certified?.kpis || []).map((item) => <li key={`${item.visual}-${item.measureId}`}>{item.name}</li>)}
+              {(review?.model.kpis || certified?.kpis || []).filter((item) => item.visual === 'card').map((item) => <li key={`${item.visual}-${item.measureId}`}>{item.name}</li>)}
             </ul>
+            {review && (
+              <div className="studio-critique">
+                <strong><ShieldCheck size={14} /> {critiqueSummary(review)}</strong>
+                {review.resolved.map((item) => <span key={item.id} className="resolved">{item.message}</span>)}
+                {review.open.map((item) => <span key={item.id} className={item.severity === 'open' ? 'open' : 'block'}>{item.message}</span>)}
+              </div>
+            )}
             <button
               type="button"
               className="metrics-build"
               disabled={!certified?.measures.length || busy}
-              onClick={() => onBuild(certified, profile)}
+              onClick={() => onBuild(review?.model || certified, profile, review)}
             >
               <Sigma size={15} />
               Publish certified page

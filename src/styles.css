@@ -462,6 +462,12 @@ button { cursor: pointer; }
 .metric-row button.hidden { background: #f3f2f1; color: #605e5c; }
 .studio-publish ul { margin: 0; padding-left: 18px; }
 .metrics-build:disabled { opacity: 0.5; }
+.critique, .studio-critique { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #f3f2f1; }
+.studio-critique { border: 1px solid #f3f2f1; border-radius: 8px; padding: 8px; }
+.critique strong, .studio-critique strong { display: flex; align-items: center; gap: 6px; color: #201f1e; }
+.critique .resolved, .studio-critique .resolved { color: #0b6a0b; }
+.critique .open, .studio-critique .open { color: #8a6d00; }
+.critique .block, .studio-critique .block { color: #a4262c; }
 .lineage { display: flex; gap: 12px; align-items: center; padding: 8px 12px; color: #605e5c; background: #fff; border-bottom: 1px solid #f3f2f1; }
 .lineage button { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: #118dff; }
 .format-list textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; font-size: 11px; }

@@ -30,7 +30,7 @@ export function Copilot({ messages, busy, onPrompt }) {
       <div className="thread">
         {messages.length === 0 && (
           <div className="suggest">
-            <p>Describe a report. The agent reads the model, previews the measure, and places a full page you can still drag.</p>
+            <p>Describe a report. The agent drafts a page, a critic checks it once, and you still approve what stays.</p>
             {SUGGESTIONS.map((prompt) => (
               <button key={prompt} type="button" onClick={() => onPrompt(prompt)} disabled={busy}>{prompt}</button>
             ))}

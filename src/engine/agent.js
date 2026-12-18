@@ -3,6 +3,7 @@ import { DIMENSIONS, MEASURES, dimensionName, measureName } from '../model/field
 import { aggregate } from './query.js'
 import { formatMeasure } from './format.js'
 import { makeTile, pack } from './layout.js'
+import { critiqueSummary, reviewPlan } from './critic.js'
 
 const MEASURE_ALIASES = [
   ['pipelineValue', ['pipeline value', 'pipeline']],
@@ -368,6 +369,7 @@ export function planDashboard(prompt) {
   else tiles = salesTemplate(measures, dimensions)
 
   const placed = pack(tiles)
+  const review = reviewPlan(placed)
   const primary = measures[0] || (theme === 'pipeline' ? 'pipelineValue' : theme === 'profit' ? 'profit' : 'revenue')
   const total = aggregate(ROWS.filter((row) => row.dataset === (theme === 'pipeline' ? 'pipeline' : 'sales')), primary)
   const meta = MEASURES.find((item) => item.id === primary)
@@ -398,17 +400,23 @@ export function planDashboard(prompt) {
     {
       tool: 'compose_layout',
       title: 'Placed the visuals',
-      detail: `${placed.length} visuals on a 12-column page: ${placed.map((tile) => tile.title).slice(0, 6).join(', ')}.`,
+      detail: `${review.tiles.length} visuals on a 12-column page: ${review.tiles.map((tile) => tile.title).slice(0, 6).join(', ')}.`,
+    },
+    {
+      tool: 'critique',
+      title: 'Critic reviewed the draft',
+      detail: critiqueSummary(review),
     },
     {
       tool: 'save_dashboard',
       title: 'Saved the page',
-      detail: `Added “${name}”. Drag any tile, or drop fields onto its wells.`,
+      detail: `Added “${name}”. You approve the page. Drag any tile, or drop fields onto its wells.`,
     },
   ]
   return {
     name,
-    tiles: placed,
+    tiles: review.tiles,
+    critique: { open: review.open, resolved: review.resolved },
     trace,
     summary: `Built ${name} with ${placed.length} visuals from the sample retail model.`,
   }

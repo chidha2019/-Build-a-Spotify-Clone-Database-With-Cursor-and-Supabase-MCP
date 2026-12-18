@@ -74,7 +74,8 @@ test('card uses the latest year', () => {
 test('agent builds an executive page', () => {
   const plan = planDashboard('Build an executive overview of revenue and profit')
   assert.ok(plan.tiles.length >= 7)
-  assert.equal(plan.trace.length, 5)
+  assert.equal(plan.trace.length, 6)
+  assert.equal(plan.trace.some((step) => step.tool === 'critique'), true)
   plan.tiles.forEach((tile) => {
     assert.ok(tile.x >= 0 && tile.x + tile.w <= 12)
   })

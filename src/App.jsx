@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChartColumn, Eye, Pencil, Plus, RefreshCw, RotateCcw, Sigma, Sparkles, X } from 'lucide-react'
+import { ChartColumn, Eye, Pencil, Plus, RefreshCw, RotateCcw, ShieldCheck, Sigma, Sparkles, X } from 'lucide-react'
 import { dimensionName, publishDiscovered } from './model/fields.js'
 import { planDashboard } from './engine/agent.js'
-import { discoverSource, registerRows, starterTiles } from './engine/discover.js'
-import { compileTileSql } from './server/sql.js'
+import { discoverSource, registerRows } from './engine/discover.js'
+import { critiqueSummary, reviewPublication } from './engine/critic.js'
 import { presetPages } from './engine/presets.js'
 import { smartDrop, uid } from './engine/layout.js'
 import { Canvas } from './components/Canvas.jsx'
@@ -73,28 +73,30 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  function buildFromModel(model, meta = {}) {
+  function buildFromModel(model, meta = {}, prepared) {
     const source = meta.source || model.table
     if (meta.rows) registerRows(source, meta.rows)
-    const others = [...new Set(pages.map((item) => item.source).filter((item) => item && item !== source && ['sales', 'pipeline', 'orders'].includes(item)))]
-    publishDiscovered([...others.map((item) => discoverSource(item)), model])
     const qualified = meta.qualified || `sample.retail.${model.table}`
+    const review = prepared || reviewPublication(model, qualified)
+    const others = [...new Set(pages.map((item) => item.source).filter((item) => item && item !== source && ['sales', 'pipeline', 'orders'].includes(item)))]
+    publishDiscovered([...others.map((item) => discoverSource(item)), review.model])
     const id = uid('p')
-    const name = uniqueName(`${model.title} metrics`, pages)
+    const name = uniqueName(`${review.model.title} metrics`, pages)
     setPages((current) => [...current, {
       id,
       name,
-      tiles: starterTiles(model).map((tile) => ({ ...tile, sql: compileTileSql(qualified, tile, model) })),
+      tiles: review.tiles,
       slicers: {},
       cross: [],
       source,
-      filters: model.filters,
+      filters: review.model.filters,
+      critique: { open: review.open, resolved: review.resolved },
       lineage: {
-        table: model.title,
+        table: review.model.title,
         qualified,
         origin: meta.origin || 'sample',
         refreshed: meta.refreshed,
-        certified: model.measures.length,
+        certified: review.model.measures.length,
       },
     }])
     setActiveId(id)
@@ -205,6 +207,7 @@ export default function App() {
         tiles: plan.tiles,
         slicers: {},
         cross: [],
+        critique: plan.critique,
       },
     ])
     setActiveId(id)
@@ -327,6 +330,13 @@ export default function App() {
           onClearAll={() => updatePage((item) => ({ ...item, slicers: {}, cross: [] }))}
         />
         <main className="report">
+          {page?.critique && (
+            <div className="critique">
+              <strong><ShieldCheck size={14} /> {critiqueSummary(page.critique)}</strong>
+              {(page.critique.resolved || []).map((item) => <span key={item.id} className="resolved">{item.message}</span>)}
+              {(page.critique.open || []).map((item) => <span key={item.id} className={item.severity === 'open' ? 'open' : 'block'}>{item.message}</span>)}
+            </div>
+          )}
           {page?.lineage && (
             <div className="lineage">
               <span>{page.lineage.qualified}</span>
