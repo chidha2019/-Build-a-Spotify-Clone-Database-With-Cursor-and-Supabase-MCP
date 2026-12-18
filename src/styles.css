@@ -472,6 +472,45 @@ button { cursor: pointer; }
 .lineage button { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: #118dff; }
 .format-list textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; font-size: 11px; }
 
+.claims { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #f3f2f1; }
+.claims-note, .claims-kpis { background: #fff; border-bottom: 1px solid #f3f2f1; }
+.claims-note { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: #605e5c; }
+.claims-note em { font-style: normal; }
+.claims-note button { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: #118dff; }
+.claims-kpis { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; padding: 10px 12px; }
+.claims-kpis article { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.claims-kpis span, .claims-kpis em, .metric-caption, .claims-queue small, .exposure-row span, .exposure-row em, .claim-row span { color: #605e5c; }
+.claims-kpis strong { font-size: 16px; }
+.claims-kpis em, .metric-caption { font-style: normal; font-size: 11px; }
+.claims-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px 1fr; }
+.claims-queue, .claims-file { min-height: 0; overflow: auto; }
+.claims-queue { background: #fff; border-right: 1px solid #f3f2f1; padding: 12px; }
+.claims-queue h2, .claims-file h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: #605e5c; }
+.claims-queue button, .exposure-row button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px; }
+.claims-queue button.on, .exposure-row button.on { background: #f3f9ff; }
+.claims-file { padding: 12px 16px 24px; }
+.claims-file header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.claims-file header strong, .claims-file header span { display: block; }
+.claims-facts { display: flex; flex-wrap: wrap; gap: 10px; color: #605e5c; }
+.claims-facts span { display: inline-flex; align-items: center; gap: 4px; }
+.exposure-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.exposure-row button { background: #fff; border: 1px solid #f3f2f1; }
+.claims-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.claims-grid section { background: #fff; border: 1px solid #f3f2f1; border-radius: 8px; padding: 12px; }
+.claim-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid #f3f2f1; }
+.claim-row strong, .claim-row span, .claim-row em { display: block; }
+.claim-row em { font-style: normal; font-weight: 600; text-transform: capitalize; }
+.claim-row em.accept, .claim-row em.approved, .claim-row em.met { color: #0b6a0b; }
+.claim-row em.reject, .claim-row em.rejected, .claim-row em.breached { color: #a4262c; }
+.claim-row em.at_risk, .claim-row em.pending { color: #8a6d00; }
+.claim-actions { display: flex; gap: 6px; }
+.claim-actions button { border: 0; background: #118dff; color: #fff; border-radius: 999px; padding: 4px 10px; }
+.claim-actions button.ghost { background: #f3f2f1; color: #201f1e; }
+.fraud-note { display: flex; gap: 6px; align-items: flex-start; color: #8a6d00; }
+.claim-timeline { margin: 0; padding-left: 18px; }
+.claim-timeline li { margin: 6px 0; }
+.metric-caption { display: flex; align-items: center; gap: 4px; }
+
 @media (max-width: 960px) {
   .topbar { height: auto; flex-wrap: wrap; padding: 8px; }
   .ask { order: 3; max-width: none; flex-basis: 100%; }
@@ -489,4 +528,6 @@ button { cursor: pointer; }
   .metrics-layer { padding: 0; }
   .studio { border-radius: 0; }
   .studio-body { grid-template-columns: 1fr; }
+  .claims-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .claims-body, .claims-grid, .exposure-row { grid-template-columns: 1fr; }
 }

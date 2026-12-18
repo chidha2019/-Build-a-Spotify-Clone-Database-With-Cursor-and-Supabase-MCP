@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChartColumn, Eye, Pencil, Plus, RefreshCw, RotateCcw, ShieldCheck, Sigma, Sparkles, X } from 'lucide-react'
+import { ChartColumn, Eye, FolderOpen, Pencil, Plus, RefreshCw, RotateCcw, ShieldCheck, Sigma, Sparkles, X } from 'lucide-react'
 import { dimensionName, publishDiscovered } from './model/fields.js'
 import { planDashboard } from './engine/agent.js'
 import { discoverSource, registerRows } from './engine/discover.js'
@@ -10,6 +10,7 @@ import { Canvas } from './components/Canvas.jsx'
 import { FilterPane } from './components/FilterPane.jsx'
 import { Inspector } from './components/Inspector.jsx'
 import { Metrics } from './components/Metrics.jsx'
+import { ClaimsApp } from './claims/ClaimsApp.jsx'
 
 const STORAGE_KEY = 'report-studio-v1'
 
@@ -51,6 +52,7 @@ export default function App() {
   const [ask, setAsk] = useState('')
   const [runId, setRunId] = useState(0)
   const [metricsOpen, setMetricsOpen] = useState(false)
+  const [surface, setSurface] = useState('reports')
 
   const page = pages.find((item) => item.id === activeId) || pages[0]
   const selected = page?.tiles.find((tile) => tile.id === selectedId) || null
@@ -277,9 +279,14 @@ export default function App() {
           <button type="button" className={metricsOpen ? 'on' : ''} onClick={() => setMetricsOpen(true)}>
             <Sigma size={15} /> Metrics
           </button>
+          <button type="button" className={surface === 'claims' ? 'on' : ''} onClick={() => setSurface((current) => (current === 'claims' ? 'reports' : 'claims'))}>
+            <FolderOpen size={15} /> Claims
+          </button>
           <button type="button" onClick={reset}><RotateCcw size={15} /> Reset</button>
         </div>
       </header>
+      {surface === 'claims' ? <ClaimsApp /> : (
+      <>
       <div className="tabs" role="tablist">
         {pages.map((item) => (
           <button
@@ -409,6 +416,8 @@ export default function App() {
         )}
       </div>
       {metricsOpen && <Metrics onClose={() => setMetricsOpen(false)} onBuild={buildFromModel} />}
+      </>
+      )}
     </div>
   )
 }
