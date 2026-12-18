@@ -9,7 +9,7 @@ import { ScatterChart, TreemapChart } from '../charts/Distribution.jsx'
 import { CardVisual, MatrixVisual, SlicerVisual } from '../charts/Blocks.jsx'
 
 export function Visual({ tile, page, onPick, onSlicer, onClearSlicer }) {
-  const rows = useMemo(() => rowsFor(page.source), [page.source])
+  const rows = useMemo(() => rowsFor(page.source), [page.source, page.lineage?.refreshed])
   const data = useMemo(
     () => buildVisualData(rows, tile, page),
     [rows, tile.type, tile.wells, tile.format, page.slicers, page.cross],

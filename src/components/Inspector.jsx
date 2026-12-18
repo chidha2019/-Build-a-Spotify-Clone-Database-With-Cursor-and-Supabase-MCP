@@ -211,6 +211,12 @@ function Format({ tile, onChangeTile }) {
           />
         </label>
       )}
+      {tile.sql && (
+        <label>
+          Warehouse SQL
+          <textarea name="sql" readOnly value={tile.sql} rows={4} />
+        </label>
+      )}
       <p className="format-hint"><Check size={14} /> Alt-click a legend item to hide that series.</p>
     </div>
   )

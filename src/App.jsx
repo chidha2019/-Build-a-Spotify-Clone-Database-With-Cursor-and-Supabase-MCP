@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChartColumn, Eye, Pencil, Plus, RotateCcw, Sigma, Sparkles, X } from 'lucide-react'
+import { ChartColumn, Eye, Pencil, Plus, RefreshCw, RotateCcw, Sigma, Sparkles, X } from 'lucide-react'
 import { dimensionName, publishDiscovered } from './model/fields.js'
 import { planDashboard } from './engine/agent.js'
-import { discoverSource, starterTiles } from './engine/discover.js'
+import { discoverSource, registerRows, starterTiles } from './engine/discover.js'
+import { compileTileSql } from './server/sql.js'
 import { presetPages } from './engine/presets.js'
 import { smartDrop, uid } from './engine/layout.js'
 import { Canvas } from './components/Canvas.jsx'
@@ -16,7 +17,7 @@ function loadState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     if (!parsed?.pages?.length) return null
-    const sources = [...new Set(parsed.pages.map((item) => item.source).filter(Boolean))]
+    const sources = [...new Set(parsed.pages.map((item) => item.source).filter((source) => ['sales', 'pipeline', 'orders'].includes(source)))]
     if (sources.length) publishDiscovered(sources.map((source) => discoverSource(source)))
     return parsed
   } catch {
@@ -72,25 +73,54 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  function buildFromModel(model) {
-    const sources = [...new Set([...pages.map((item) => item.source).filter(Boolean), model.table])]
-    publishDiscovered(sources.map((source) => discoverSource(source)))
+  function buildFromModel(model, meta = {}) {
+    const source = meta.source || model.table
+    if (meta.rows) registerRows(source, meta.rows)
+    const others = [...new Set(pages.map((item) => item.source).filter((item) => item && item !== source && ['sales', 'pipeline', 'orders'].includes(item)))]
+    publishDiscovered([...others.map((item) => discoverSource(item)), model])
+    const qualified = meta.qualified || `sample.retail.${model.table}`
     const id = uid('p')
     const name = uniqueName(`${model.title} metrics`, pages)
     setPages((current) => [...current, {
       id,
       name,
-      tiles: starterTiles(model),
+      tiles: starterTiles(model).map((tile) => ({ ...tile, sql: compileTileSql(qualified, tile, model) })),
       slicers: {},
       cross: [],
-      source: model.table,
+      source,
       filters: model.filters,
+      lineage: {
+        table: model.title,
+        qualified,
+        origin: meta.origin || 'sample',
+        refreshed: meta.refreshed,
+        certified: model.measures.length,
+      },
     }])
     setActiveId(id)
     setSelectedId(null)
     setMode('view')
     setInspectorOpen(false)
     setMetricsOpen(false)
+  }
+
+  async function refreshLineage() {
+    if (!page?.source) return
+    const body = page.source.startsWith('warehouse:')
+      ? { table: page.source.slice('warehouse:'.length) }
+      : { source: page.source }
+    const response = await fetch('/api/enterprise/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const payload = await response.json()
+    if (!response.ok) return
+    if (payload.rows) registerRows(payload.source, payload.rows)
+    updatePage((item) => ({
+      ...item,
+      lineage: { ...item.lineage, qualified: payload.qualified, refreshed: payload.refreshed, origin: payload.origin },
+    }))
   }
 
   function updatePage(recipe) {
@@ -289,7 +319,7 @@ export default function App() {
           slicers={page?.slicers || {}}
           source={page?.source}
           fields={page?.filters}
-          note={page?.source ? `Generated from the ${page.name.replace(/ metrics$/, '')} table. Selections apply to every visual on this page.` : undefined}
+          note={page?.lineage ? `Certified metrics from ${page.lineage.qualified}. Selections apply to every visual on this page.` : undefined}
           collapsed={!filtersOpen}
           onToggleCollapsed={() => setFiltersOpen((open) => !open)}
           onToggle={toggleSlicer}
@@ -297,6 +327,14 @@ export default function App() {
           onClearAll={() => updatePage((item) => ({ ...item, slicers: {}, cross: [] }))}
         />
         <main className="report">
+          {page?.lineage && (
+            <div className="lineage">
+              <span>{page.lineage.qualified}</span>
+              <span>{page.lineage.certified} certified metrics</span>
+              <span>{page.lineage.origin === 'warehouse' ? 'Warehouse sample' : 'Sample catalog'}</span>
+              <button type="button" onClick={refreshLineage}><RefreshCw size={13} /> Refresh</button>
+            </div>
+          )}
           {chips.length > 0 && (
             <div className="chips">
               {chips.map((chip) => (

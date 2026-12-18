@@ -49,10 +49,43 @@ export function exampleOrders() {
   return rows
 }
 
+const registry = new Map()
+
+export function registerRows(source, rows) {
+  registry.set(source, rows)
+}
+
 export function rowsFor(source) {
+  if (source && registry.has(source)) return registry.get(source)
   if (source === 'orders') return exampleOrders()
   if (source === 'sales' || source === 'pipeline') return ROWS.filter((row) => row.dataset === source)
-  return ROWS
+  if (!source) return ROWS
+  return []
+}
+
+export function certificationState(model) {
+  const states = {}
+  model.measures.forEach((item) => {
+    states[item.id] = item.matched || item.confidence === 'high' ? 'certified' : 'proposed'
+  })
+  model.dimensions.forEach((item) => {
+    states[item.id] = 'certified'
+  })
+  return states
+}
+
+export function applyCertification(model, states) {
+  const measures = model.measures.filter((item) => states[item.id] === 'certified')
+  const dimensions = model.dimensions.filter((item) => states[item.id] !== 'hidden')
+  const ids = new Set(measures.map((item) => item.id))
+  const kpis = model.kpis.filter((item) => ids.has(item.measureId) && (!item.targetId || ids.has(item.targetId)))
+  return {
+    ...model,
+    measures,
+    dimensions,
+    kpis,
+    filters: dimensions.filter((item) => item.grain !== 'detail').slice(0, 6).map((item) => item.id),
+  }
 }
 
 export function discoverSource(id) {
@@ -339,10 +372,12 @@ export function discoverModel(rows, options = {}) {
 
 export function starterTiles(model) {
   const tiles = []
-  model.kpis.filter((item) => item.visual === 'card').forEach((kpi) => {
+  const cards = model.kpis.filter((item) => item.visual === 'card')
+  const cardWidth = cards.length > 0 && 12 % cards.length === 0 ? 12 / cards.length : 3
+  cards.forEach((kpi) => {
     tiles.push(makeTile({
       type: 'card',
-      w: 3,
+      w: cardWidth,
       h: 4,
       wells: { values: [kpi.measureId] },
       format: { showTitle: false },
