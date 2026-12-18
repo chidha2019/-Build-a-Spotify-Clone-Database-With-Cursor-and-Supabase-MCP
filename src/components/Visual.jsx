@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { BarChart3 } from 'lucide-react'
-import { ROWS } from '../model/sample.js'
 import { dimensionName } from '../model/fields.js'
+import { rowsFor } from '../engine/discover.js'
 import { buildVisualData, optionsFor } from '../engine/query.js'
 import { CartesianChart } from '../charts/Cartesian.jsx'
 import { DonutChart, FunnelChart, GaugeChart } from '../charts/Radial.jsx'
@@ -9,14 +9,15 @@ import { ScatterChart, TreemapChart } from '../charts/Distribution.jsx'
 import { CardVisual, MatrixVisual, SlicerVisual } from '../charts/Blocks.jsx'
 
 export function Visual({ tile, page, onPick, onSlicer, onClearSlicer }) {
+  const rows = useMemo(() => rowsFor(page.source), [page.source])
   const data = useMemo(
-    () => buildVisualData(ROWS, tile, page),
-    [tile.type, tile.wells, tile.format, page.slicers, page.cross],
+    () => buildVisualData(rows, tile, page),
+    [rows, tile.type, tile.wells, tile.format, page.slicers, page.cross],
   )
   if (tile.type === 'slicer') {
     const field = tile.wells.field
     if (!field) return <EmptyVisual title="Choose a field" text="Drag a dimension onto Field." />
-    const options = optionsFor(ROWS, field, page.slicers)
+    const options = optionsFor(rows, field, page.slicers)
     return (
       <SlicerVisual
         fieldName={dimensionName(field)}

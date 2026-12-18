@@ -1,9 +1,9 @@
 import { ChevronLeft, ListFilter } from 'lucide-react'
 import { FILTER_FIELDS, dimensionName } from '../model/fields.js'
-import { ROWS } from '../model/sample.js'
+import { rowsFor } from '../engine/discover.js'
 import { optionsFor } from '../engine/query.js'
 
-export function FilterPane({ slicers, collapsed, onToggleCollapsed, onToggle, onClearField, onClearAll }) {
+export function FilterPane({ slicers, collapsed, onToggleCollapsed, onToggle, onClearField, onClearAll, source, fields, note }) {
   const active = Object.values(slicers || {}).some((values) => values && values.length)
   return (
     <aside className={`filters ${collapsed ? 'collapsed' : ''}`}>
@@ -15,12 +15,12 @@ export function FilterPane({ slicers, collapsed, onToggleCollapsed, onToggle, on
       </div>
       {!collapsed && (
         <div className="filter-body">
-          <p className="filter-note">Sample retail model. Selections apply to every visual on this page.</p>
+          <p className="filter-note">{note || 'Sample retail model. Selections apply to every visual on this page.'}</p>
           {active && (
             <button type="button" className="text-button" onClick={onClearAll}>Clear filters</button>
           )}
-          {FILTER_FIELDS.map((field) => {
-            const options = optionsFor(ROWS, field, slicers)
+          {(fields?.length ? fields : FILTER_FIELDS).map((field) => {
+            const options = optionsFor(source ? rowsFor(source) : rowsFor(), field, slicers)
             const selected = slicers?.[field] ?? null
             return (
               <section key={field} className="filter-group">

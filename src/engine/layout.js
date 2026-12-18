@@ -126,7 +126,7 @@ export function assignWell(tile, well, fieldId) {
   const dimension = getDimension(fieldId)
   if (dimension?.time && (well === 'axis' || well === 'group' || well === 'rows')) {
     format = { ...tile.format, topN: 0 }
-  } else if (HIGH.has(fieldId) && tile.format.topN === 0 && (well === 'axis' || well === 'group' || well === 'rows')) {
+  } else if ((HIGH.has(fieldId) || dimension?.grain === 'detail') && tile.format.topN === 0 && (well === 'axis' || well === 'group' || well === 'rows')) {
     format = { ...tile.format, topN: 8 }
   }
   return retitle(tile, wells, format)

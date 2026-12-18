@@ -32,12 +32,44 @@ export const STAGE_ORDER = ['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Clo
 
 export const FILTER_FIELDS = ['year', 'region', 'country', 'category', 'segment', 'channel']
 
+let addedMeasures = []
+let addedDimensions = []
+
+export function publishDiscovered(models) {
+  const measures = []
+  const dimensions = []
+  const measureIds = new Set(MEASURES.map((item) => item.id))
+  const dimensionIds = new Set(DIMENSIONS.map((item) => item.id))
+  models.forEach((model) => {
+    model.measures.forEach((measure) => {
+      if (measure.matched || measureIds.has(measure.id)) return
+      measureIds.add(measure.id)
+      measures.push(measure)
+    })
+    model.dimensions.forEach((dimension) => {
+      if (dimension.matched || dimensionIds.has(dimension.id)) return
+      dimensionIds.add(dimension.id)
+      dimensions.push(dimension)
+    })
+  })
+  addedMeasures = measures
+  addedDimensions = dimensions
+}
+
+export function allMeasures() {
+  return [...MEASURES, ...addedMeasures]
+}
+
+export function allDimensions() {
+  return [...DIMENSIONS, ...addedDimensions]
+}
+
 export function getMeasure(id) {
-  return MEASURES.find((measure) => measure.id === id) || null
+  return MEASURES.find((measure) => measure.id === id) || addedMeasures.find((measure) => measure.id === id) || null
 }
 
 export function getDimension(id) {
-  return DIMENSIONS.find((dimension) => dimension.id === id) || null
+  return DIMENSIONS.find((dimension) => dimension.id === id) || addedDimensions.find((dimension) => dimension.id === id) || null
 }
 
 export function getField(id) {

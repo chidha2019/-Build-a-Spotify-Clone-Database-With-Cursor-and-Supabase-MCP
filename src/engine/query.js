@@ -1,5 +1,5 @@
 import { ORDER } from '../model/sample.js'
-import { STAGE_ORDER, getMeasure, measureName } from '../model/fields.js'
+import { STAGE_ORDER, getDimension, getMeasure, measureName } from '../model/fields.js'
 import { colorFor } from '../charts/theme.js'
 
 export function compareCategory(field, a, b) {
@@ -13,11 +13,33 @@ export function aggregate(rows, measureId) {
   const meta = getMeasure(measureId)
   if (!meta) return 0
   if (meta.agg === 'sum') {
+    const column = meta.column || measureId
     let sum = 0
     rows.forEach((row) => {
-      sum += row[measureId] || 0
+      sum += row[column] || 0
     })
     return sum
+  }
+  if (meta.agg === 'count') return rows.length
+  if (meta.agg === 'countDistinct') {
+    const column = meta.column || measureId
+    const seen = new Set()
+    rows.forEach((row) => {
+      const value = row[column]
+      if (value != null && value !== '') seen.add(String(value))
+    })
+    return seen.size
+  }
+  if (meta.agg === 'share') {
+    const weight = meta.weight
+    let total = 0
+    let hit = 0
+    rows.forEach((row) => {
+      const amount = weight ? (row[weight] || 0) : 1
+      total += amount
+      if (String(row[meta.column] ?? '') === meta.equals) hit += amount
+    })
+    return total ? hit / total : 0
   }
   if (meta.agg === 'ratio') {
     let num = 0
@@ -122,7 +144,7 @@ function groupBuckets(rows, field) {
 
 function sortMode(field, sort) {
   if (sort && sort !== 'auto') return sort
-  if (field === 'stage' || ORDER[field]) return 'chrono'
+  if (field === 'stage' || ORDER[field] || getDimension(field)?.time) return 'chrono'
   return 'valueDesc'
 }
 
@@ -139,7 +161,7 @@ function sortKeys(entries, field, measureId, sort) {
 function capKeys(entries, field, topN) {
   if (field === 'stage') return entries
   if (topN > 0) return entries.slice(0, topN)
-  if (ORDER[field]) return entries
+  if (ORDER[field] || getDimension(field)?.time) return entries
   if (entries.length > 18) return entries.slice(0, 18)
   return entries
 }

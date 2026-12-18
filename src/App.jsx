@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChartColumn, Eye, Pencil, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
-import { dimensionName } from './model/fields.js'
+import { ChartColumn, Eye, Pencil, Plus, RotateCcw, Sigma, Sparkles, X } from 'lucide-react'
+import { dimensionName, publishDiscovered } from './model/fields.js'
 import { planDashboard } from './engine/agent.js'
+import { discoverSource, starterTiles } from './engine/discover.js'
 import { presetPages } from './engine/presets.js'
 import { smartDrop, uid } from './engine/layout.js'
 import { Canvas } from './components/Canvas.jsx'
 import { FilterPane } from './components/FilterPane.jsx'
 import { Inspector } from './components/Inspector.jsx'
+import { Metrics } from './components/Metrics.jsx'
 
 const STORAGE_KEY = 'report-studio-v1'
 
@@ -14,6 +16,8 @@ function loadState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     if (!parsed?.pages?.length) return null
+    const sources = [...new Set(parsed.pages.map((item) => item.source).filter(Boolean))]
+    if (sources.length) publishDiscovered(sources.map((source) => discoverSource(source)))
     return parsed
   } catch {
     return null
@@ -45,6 +49,7 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [ask, setAsk] = useState('')
   const [runId, setRunId] = useState(0)
+  const [metricsOpen, setMetricsOpen] = useState(false)
 
   const page = pages.find((item) => item.id === activeId) || pages[0]
   const selected = page?.tiles.find((tile) => tile.id === selectedId) || null
@@ -66,6 +71,27 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+
+  function buildFromModel(model) {
+    const sources = [...new Set([...pages.map((item) => item.source).filter(Boolean), model.table])]
+    publishDiscovered(sources.map((source) => discoverSource(source)))
+    const id = uid('p')
+    const name = uniqueName(`${model.title} metrics`, pages)
+    setPages((current) => [...current, {
+      id,
+      name,
+      tiles: starterTiles(model),
+      slicers: {},
+      cross: [],
+      source: model.table,
+      filters: model.filters,
+    }])
+    setActiveId(id)
+    setSelectedId(null)
+    setMode('view')
+    setInspectorOpen(false)
+    setMetricsOpen(false)
+  }
 
   function updatePage(recipe) {
     setPages((current) => current.map((item) => (item.id === page.id ? recipe(item) : item)))
@@ -215,6 +241,9 @@ export default function App() {
           <button type="button" className={mode === 'edit' ? 'on' : ''} onClick={() => { setMode('edit'); setInspectorOpen(true); setPane('build') }}>
             <Pencil size={15} /> Edit
           </button>
+          <button type="button" className={metricsOpen ? 'on' : ''} onClick={() => setMetricsOpen(true)}>
+            <Sigma size={15} /> Metrics
+          </button>
           <button type="button" onClick={reset}><RotateCcw size={15} /> Reset</button>
         </div>
       </header>
@@ -258,6 +287,9 @@ export default function App() {
       <div className="workspace">
         <FilterPane
           slicers={page?.slicers || {}}
+          source={page?.source}
+          fields={page?.filters}
+          note={page?.source ? `Generated from the ${page.name.replace(/ metrics$/, '')} table. Selections apply to every visual on this page.` : undefined}
           collapsed={!filtersOpen}
           onToggleCollapsed={() => setFiltersOpen((open) => !open)}
           onToggle={toggleSlicer}
@@ -328,6 +360,7 @@ export default function App() {
           />
         )}
       </div>
+      {metricsOpen && <Metrics onClose={() => setMetricsOpen(false)} onBuild={buildFromModel} />}
     </div>
   )
 }

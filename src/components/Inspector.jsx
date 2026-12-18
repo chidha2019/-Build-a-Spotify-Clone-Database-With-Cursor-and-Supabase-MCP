@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Database, Hash, Sigma, X } from 'lucide-react'
-import { DIMENSIONS, MEASURES, getField } from '../model/fields.js'
+import { MEASURES, allDimensions, allMeasures, getField } from '../model/fields.js'
 import { VISUAL_CATALOG, WELL_LABELS, assignWell, changeType, clearWell } from '../engine/layout.js'
 import { VisualIcon } from './icons.jsx'
 import { Copilot } from './Copilot.jsx'
@@ -107,9 +107,11 @@ function Well({ well, label, tile, onAssign, onClear }) {
 function FieldList() {
   const [query, setQuery] = useState('')
   const text = query.trim().toLowerCase()
-  const dimensions = DIMENSIONS.filter((field) => field.name.toLowerCase().includes(text))
-  const sales = MEASURES.filter((field) => field.dataset === 'sales' && field.name.toLowerCase().includes(text))
-  const pipeline = MEASURES.filter((field) => field.dataset === 'pipeline' && field.name.toLowerCase().includes(text))
+  const known = new Set(MEASURES.map((field) => field.id))
+  const dimensions = allDimensions().filter((field) => field.name.toLowerCase().includes(text))
+  const sales = allMeasures().filter((field) => field.dataset === 'sales' && field.name.toLowerCase().includes(text))
+  const pipeline = allMeasures().filter((field) => field.dataset === 'pipeline' && field.name.toLowerCase().includes(text))
+  const discovered = allMeasures().filter((field) => !known.has(field.id) && field.dataset !== 'sales' && field.dataset !== 'pipeline' && field.name.toLowerCase().includes(text))
   return (
     <section>
       <h3>Data</h3>
@@ -120,6 +122,7 @@ function FieldList() {
       <FieldGroup title="Dimensions" fields={dimensions} icon="dimension" />
       <FieldGroup title="Sales measures" fields={sales} icon="measure" />
       <FieldGroup title="Pipeline measures" fields={pipeline} icon="measure" />
+      <FieldGroup title="Discovered measures" fields={discovered} icon="measure" />
     </section>
   )
 }
